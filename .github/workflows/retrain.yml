@@ -1,17 +1,51 @@
-name: Scheduled retraining (demo)
+
+name: Automated MLOps Retraining
+
 on:
   workflow_dispatch:
+
   schedule:
     - cron: '0 9 * * 1'
+
 jobs:
   retrain:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -r requirements.txt
-      # Add a secure data download and remote MLflow/artifact-store configuration
-      # before enabling this workflow for a real deployment.
-      - run: echo "Configure incoming data and remote model registry before retraining."
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Start MLflow server
+        run: |
+          mlflow server \
+            --backend-store-uri sqlite:///mlflow.db \
+            --host 127.0.0.1 \
+            --port 5000 \
+            > mlflow.log 2>&1 &
+          sleep 5
+
+      - name: Run automated retraining
+        run: |
+          python -m scripts.run_retraining
+
+      - name: Save pipeline artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlops-retraining-results
+          path: |
+            models/
+            monitoring/reports/
+            mlflow.db
+            mlflow.log
+          if-no-files-found: warn
