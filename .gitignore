@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+mlruns/
+mlflow.db
+models/candidate/*
+models/production/*
+!models/candidate/.gitkeep
+!models/production/.gitkeep
+data/raw/*.csv
+data/processed/*
+data/reference/*.csv
+monitoring/reports/*
+!monitoring/reports/.gitkeep
+.DS_Store
+
+mlartifacts/
+
+# Include datasets required by GitHub Actions
+!data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv
+!data/raw/incoming_churn.csv
+!data/reference/reference_data.csv

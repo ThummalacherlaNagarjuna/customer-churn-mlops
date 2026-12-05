@@ -1,0 +1,9 @@
+name: Deployment gate (demo)
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Connect this job to your hosting provider after model-gate approval."
