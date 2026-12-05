@@ -25,6 +25,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Restore previous production model
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: retrain.yml
+          workflow_conclusion: success
+          name: mlops-retraining-results
+          path: .
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          if_no_artifact_found: warn
+
       - name: Start MLflow server
         run: |
           mlflow server \
