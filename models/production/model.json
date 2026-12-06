@@ -1,0 +1,33 @@
+{
+  "metrics": {
+    "accuracy": 0.801277501774308,
+    "precision": 0.6566666666666666,
+    "recall": 0.5267379679144385,
+    "f1": 0.5845697329376854,
+    "pr_auc": 0.6577385977722314,
+    "roc_auc": 0.8429228344829367
+  },
+  "run_id": "f03f1b5d09b54af6bbe4d73ff49b0614",
+  "rows": 7043,
+  "features": [
+    "gender",
+    "SeniorCitizen",
+    "Partner",
+    "Dependents",
+    "tenure",
+    "PhoneService",
+    "MultipleLines",
+    "InternetService",
+    "OnlineSecurity",
+    "OnlineBackup",
+    "DeviceProtection",
+    "TechSupport",
+    "StreamingTV",
+    "StreamingMovies",
+    "Contract",
+    "PaperlessBilling",
+    "PaymentMethod",
+    "MonthlyCharges",
+    "TotalCharges"
+  ]
+}
