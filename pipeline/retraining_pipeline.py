@@ -4,7 +4,10 @@ from pathlib import Path
 from monitoring.drift_check import run_drift_check
 from src.data_validation import validate_data
 from src.train import train
-from src.model_gate import promote_if_better
+from src.model_gate import (
+    promote_if_better,
+    register_initial_production,
+)
 
 
 def run_retraining(
@@ -12,10 +15,13 @@ def run_retraining(
 ):
     data_path = Path(data_path)
 
-    # Step 1: Validate incoming data.
+    # Step 1: Register the existing production model.
+    register_initial_production()
+
+    # Step 2: Validate incoming data.
     validate_data(data_path)
 
-    # Step 2: Check whether retraining is needed.
+    # Step 3: Check whether retraining is needed.
     drift_result = run_drift_check(
         current_path=data_path
     )
@@ -31,12 +37,12 @@ def run_retraining(
 
     print("Drift detected. Starting retraining...")
 
-    # Step 3: Train a candidate model.
+    # Step 4: Train a candidate model.
     training_result = train(
         data_path=str(data_path)
     )
 
-    # Step 4: Promote only if the candidate is better.
+    # Step 5: Promote only if the candidate is better.
     promoted = promote_if_better()
 
     return {

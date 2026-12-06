@@ -22,3 +22,6 @@ mlartifacts/
 !data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv
 !data/raw/incoming_churn.csv
 !data/reference/reference_data.csv
+
+# Generated model version artifacts
+models/versions/
