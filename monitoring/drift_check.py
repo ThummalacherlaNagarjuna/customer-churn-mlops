@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from evidently import Report
@@ -19,6 +18,7 @@ def run_drift_check(
     reference_path = Path(reference_path)
     current_path = Path(current_path)
 
+    # Check input files.
     if not reference_path.exists():
         raise FileNotFoundError(
             f"Reference data missing: {reference_path}"
@@ -29,6 +29,7 @@ def run_drift_check(
             f"Incoming data missing: {current_path}"
         )
 
+    # Load and validate datasets.
     reference = validate_data(reference_path)
     current = validate_data(current_path)
 
@@ -45,8 +46,11 @@ def run_drift_check(
         errors="ignore"
     )
 
+    # Run Evidently data drift report.
     report = Report(
-        metrics=[DataDriftPreset()]
+        metrics=[
+            DataDriftPreset()
+        ]
     )
 
     snapshot = report.run(
@@ -54,44 +58,108 @@ def run_drift_check(
         current_data=current
     )
 
-    # Read individual feature drift results.
+    # Extract Evidently results.
     results = snapshot.dict().get("metrics", [])
 
     drifted_columns = []
 
     for metric in results:
         config = metric.get("config", {})
-        metric_type = config.get("type", "")
+        value = metric.get("value", {})
 
-        if not metric_type.endswith(":ValueDrift"):
-            continue
+        # Evidently may return the value as a dictionary.
+        if not isinstance(value, dict):
+            value = {"value": value}
 
-        value = metric.get("value")
-        threshold = config.get("threshold", 0.1)
-        column = config.get("column")
+        metric_type = (
+            config.get("type", "")
+            or metric.get("metric_name", "")
+        )
+
+        column = (
+            config.get("column")
+            or value.get("column")
+        )
+
+        # Get drift score and threshold.
+        drift_score = value.get(
+            "drift_score",
+            value.get("value")
+        )
+
+        threshold = config.get(
+            "threshold",
+            value.get("threshold", 0.1)
+        )
+
+        # Determine whether drift was detected.
+        drift_detected = value.get(
+            "drift_detected"
+        )
+
+        if drift_detected is None:
+            if (
+                isinstance(drift_score, (int, float))
+                and isinstance(threshold, (int, float))
+            ):
+                drift_detected = (
+                    drift_score > threshold
+                )
+            else:
+                drift_detected = False
+
+        # Keep only feature-level drift results.
+        is_feature_drift = (
+            "ValueDrift" in metric_type
+            or "ValueDrift" in str(
+                metric.get("metric_name", "")
+            )
+        )
 
         if (
-            isinstance(value, (int, float))
-            and value > threshold
+            is_feature_drift
+            and column
+            and drift_detected
         ):
             drifted_columns.append({
                 "column": column,
-                "drift_value": float(value),
-                "threshold": float(threshold)
+                "drift_value": (
+                    float(drift_score)
+                    if isinstance(
+                        drift_score,
+                        (int, float)
+                    )
+                    else None
+                ),
+                "threshold": (
+                    float(threshold)
+                    if isinstance(
+                        threshold,
+                        (int, float)
+                    )
+                    else None
+                )
             })
 
+    # Save HTML report.
     REPORT.parent.mkdir(
         parents=True,
         exist_ok=True
     )
 
-    snapshot.save_html(str(REPORT))
+    snapshot.save_html(
+        str(REPORT)
+    )
 
-    drift_detected = len(drifted_columns) > 0
+    drift_detected = (
+        len(drifted_columns) > 0
+    )
 
+    print("\n========== DRIFT RESULTS ==========")
     print("Drift detected:", drift_detected)
     print("Drifted columns:", drifted_columns)
-    print("Drift report saved:", REPORT)
+    print("Report saved:", REPORT)
+    print("=================================\n")
 
     return {
         "drift_detected": drift_detected,
